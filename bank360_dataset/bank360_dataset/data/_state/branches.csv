@@ -1,0 +1,27 @@
+branch_id,name,city,manager,opening_date
+BR001,Bank360 Bengaluru Central,Bengaluru,Saanvi Pandey,2006-10-24
+BR002,Bank360 Bengaluru Business District,Bengaluru,Anjali Patel,2013-03-09
+BR003,Bank360 Bengaluru South,Bengaluru,Vikram Hegde,2022-04-30
+BR004,Bank360 Bengaluru Main Road,Bengaluru,Aadhya Kulkarni,2013-09-20
+BR005,Bank360 Mumbai Station Road,Mumbai,Isha Pillai,2013-04-09
+BR006,Bank360 Mumbai West,Mumbai,Joseph Singh,2004-06-02
+BR007,Bank360 Mumbai Market Street,Mumbai,Aditya D'Souza,2017-02-21
+BR008,Bank360 Mumbai South,Mumbai,Vikram Thomas,2004-07-08
+BR009,Bank360 Delhi Market Street,Delhi,Swathi Kumar,2005-11-29
+BR010,Bank360 Delhi South,Delhi,Aarav Kumar,2014-08-04
+BR011,Bank360 Delhi Business District,Delhi,Shruti D'Souza,2012-03-19
+BR012,Bank360 Chennai Station Road,Chennai,Ishaan Sen,2009-10-16
+BR013,Bank360 Chennai West,Chennai,Harish Chatterjee,2008-10-11
+BR014,Bank360 Chennai Central,Chennai,Neha Gill,2018-03-09
+BR015,Bank360 Hyderabad Main Road,Hyderabad,Pooja Khan,2006-01-11
+BR016,Bank360 Hyderabad West,Hyderabad,Rohan Hegde,2014-03-07
+BR017,Bank360 Hyderabad Central,Hyderabad,Ishaan Ghosh,2015-04-26
+BR018,Bank360 Pune Central,Pune,Farhan Rao,2022-06-09
+BR019,Bank360 Pune Station Road,Pune,Ritu Joshi,2011-04-21
+BR020,Bank360 Kolkata Central,Kolkata,Maria Naidu,2009-04-24
+BR021,Bank360 Kolkata East,Kolkata,Rahul Saxena,2004-03-29
+BR022,Bank360 Ahmedabad South,Ahmedabad,Vikram Saxena,2012-06-24
+BR023,Bank360 Jaipur South,Jaipur,Varun Hegde,2014-06-26
+BR024,Bank360 Kochi North,Kochi,Suresh Thomas,2018-06-28
+BR025,Bank360 Lucknow South,Lucknow,Maria Malhotra,2009-08-11
+BR026,Bank360 Bengaluru Central,Bengaluru,Rohan Kumar,2026-01-01
