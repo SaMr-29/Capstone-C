@@ -1,0 +1,24 @@
+{
+  "customers": {
+    "segment_case_whitespace": 143,
+    "name_case_whitespace": 56,
+    "city_null": 17,
+    "duplicate_rows": 25
+  },
+  "accounts": {
+    "status_case_whitespace": 156,
+    "account_type_case_whitespace": 91,
+    "duplicate_rows": 24
+  },
+  "loans": {
+    "status_case_whitespace": 19,
+    "loan_type_case_whitespace": 8,
+    "duplicate_rows": 4
+  },
+  "branches": {},
+  "transactions": {
+    "type_case_whitespace": 2639,
+    "channel_case_whitespace": 2363,
+    "duplicate_rows": 393
+  }
+}
