@@ -1,0 +1,17 @@
+name: bank360_analytics
+version: "1.0.0"
+config-version: 2
+profile: bank360_analytics
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+models:
+  bank360_analytics:
+    staging:
+      +schema: STAGING
+    intermediate:
+      +schema: INTERMEDIATE
+    marts:
+      +schema: MARTS

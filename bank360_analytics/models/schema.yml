@@ -1,0 +1,101 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: Cleaned customer records, deduplicated by customer ID.
+    columns:
+      - name: customer_id
+        data_tests:
+          - not_null
+          - unique
+      - name: segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Retail', 'Premium', 'Business']
+
+  - name: stg_accounts
+    description: Cleaned account records, deduplicated by account ID.
+    columns:
+      - name: account_id
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: account_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Savings', 'Current', 'Salary', 'Fixed Deposit']
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Active', 'Dormant', 'Closed']
+
+  - name: stg_transactions
+    description: Cleaned transactions, deduplicated by transaction ID.
+    columns:
+      - name: transaction_id
+        data_tests:
+          - not_null
+          - unique
+      - name: account_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_accounts')
+                field: account_id
+      - name: transaction_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Deposit', 'Withdrawal', 'Transfer']
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ATM', 'Branch', 'Online', 'Mobile']
+
+  - name: stg_loans
+    description: Cleaned loan records, deduplicated by loan ID.
+    columns:
+      - name: loan_id
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: branch_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_branches')
+                field: branch_id
+      - name: loan_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Home', 'Personal', 'Auto', 'Education', 'Business']
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Active', 'Closed', 'Overdue', 'Defaulted']
+
+  - name: stg_branches
+    description: Cleaned branch records, deduplicated by branch ID.
+    columns:
+      - name: branch_id
+        data_tests:
+          - not_null
+          - unique

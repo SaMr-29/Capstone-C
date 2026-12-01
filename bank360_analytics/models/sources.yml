@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: bank360_raw
+    database: BANK360
+    schema: RAW
+    tables:
+      - name: customers
+        identifier: RAW_CUSTOMERS
+      - name: accounts
+        identifier: RAW_ACCOUNTS
+      - name: transactions
+        identifier: RAW_TRANSACTIONS
+      - name: loans
+        identifier: RAW_LOANS
+      - name: branches
+        identifier: RAW_BRANCHES

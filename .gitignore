@@ -1,0 +1,5 @@
+.venv/
+bank360_analytics/.venv/
+bank360_analytics/target/
+bank360_analytics/dbt_packages/
+bank360_analytics/logs/
