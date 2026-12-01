@@ -1,0 +1,19 @@
+# Copy to ~/.dbt/profiles.yml (or keep it here as profiles.yml and pass --profiles-dir .).
+# Credentials come from environment variables, never from the file.
+bank360:
+  target: dev
+  outputs:
+    dev:                                   # Snowflake (the real target)
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'xy12345.ap-south-1.aws') }}"   # <orgname>-<account_name> or locator.region
+      user: "{{ env_var('SNOWFLAKE_USER', 'your_user') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD', 'your_password') }}"
+      role: ROLE_ENGINEER
+      warehouse: WH_BANK360
+      database: BANK360
+      schema: STAGING
+      threads: 4
+    local:                                 # DuckDB: lets you test the models without Snowflake (scripts/local_test_duckdb.py)
+      type: duckdb
+      path: local_bank360.duckdb
+      threads: 4
