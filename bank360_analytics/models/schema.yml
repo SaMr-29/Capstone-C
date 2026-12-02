@@ -99,3 +99,37 @@ models:
         data_tests:
           - not_null
           - unique
+
+  - name: int_transaction_risk
+    description: Transaction-level risk flags based on amount, transaction time, and account activity.
+    columns:
+      - name: transaction_id
+        data_tests:
+          - not_null
+          - unique
+      - name: risk_level
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Low', 'Medium', 'High']
+
+  - name: int_loan_performance
+    description: Loan repayment progress and overdue aging derived from staged loan records.
+    columns:
+      - name: loan_id
+        data_tests:
+          - not_null
+          - unique
+      - name: overdue_bucket
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Current', '1-30 days', '31-90 days', '90+ days', 'Unknown']
+
+  - name: mart_customer_360
+    description: One-row-per-customer analytics summary for balances, transactions, risk, and loans.
+    columns:
+      - name: customer_id
+        data_tests:
+          - not_null
+          - unique
