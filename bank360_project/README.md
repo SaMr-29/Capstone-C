@@ -56,12 +56,6 @@ bank360_project/
 
 **Prerequisites:** Snowflake trial account, SnowSQL, Python 3.10+, `pip install dbt-snowflake`.
 
-# BANK360 – Banking Analytics & Data Engineering Project
-
-**Data entities:** Customers, Accounts, Branches, Loans and Transactions.
-
-This project demonstrates an end-to-end banking analytics and data engineering pipeline using Python, Snowflake, SnowSQL, dbt and Streamlit.
-
 The project includes:
 
 - Batch 1 and Batch 2 CSV data ingestion.
