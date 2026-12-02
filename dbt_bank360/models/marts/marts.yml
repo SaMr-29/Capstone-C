@@ -1,0 +1,126 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Customer 360 dimension combining demographics, balances, product holdings, and value segment."
+    columns:
+      - name: customer_sk
+        description: "Surrogate key generated via dbt_utils."
+        tests: [unique, not_null]
+      - name: customer_id
+        description: "Natural primary key for customer."
+        tests: [unique, not_null]
+      - name: segment
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Retail', 'Premium', 'Business']
+      - name: value_segment
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['High Value', 'Medium Value', 'Standard', 'Inactive']
+
+  - name: dim_accounts
+    description: "Account dimension enriched with customer segment, branch info, and transaction rollups."
+    columns:
+      - name: account_sk
+        tests: [unique, not_null]
+      - name: account_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: branch_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_branches')
+              field: branch_id
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Active', 'Dormant', 'Closed']
+
+  - name: dim_branches
+    description: "Branch dimension with deposits, transaction volume/value, loan portfolio, and delinquency KPIs."
+    columns:
+      - name: branch_sk
+        tests: [unique, not_null]
+      - name: branch_id
+        tests: [unique, not_null]
+
+  - name: fct_transactions
+    description: "Transaction fact table with customer/branch attributes and rule-based fraud indicators."
+    columns:
+      - name: transaction_sk
+        tests: [unique, not_null]
+      - name: transaction_id
+        tests: [unique, not_null]
+      - name: account_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_accounts')
+              field: account_id
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: branch_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_branches')
+              field: branch_id
+      - name: transaction_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Deposit', 'Withdrawal', 'Transfer']
+      - name: channel
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ATM', 'Branch', 'Online', 'Mobile']
+      - name: risk_level
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Low', 'Medium', 'High']
+
+  - name: fct_loans
+    description: "Loan performance fact table with repayment ratio, overdue buckets, and delinquency flag."
+    columns:
+      - name: loan_sk
+        tests: [unique, not_null]
+      - name: loan_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: branch_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_branches')
+              field: branch_id
+      - name: overdue_bucket
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Current', '1-30 Days', '31-90 Days', '90+ Days']
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Active', 'Closed', 'Overdue', 'Defaulted']

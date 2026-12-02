@@ -1,0 +1,166 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Cleaned, deduplicated customer records standardized to canonical segment and city values."
+    columns:
+      - name: customer_id
+        description: "Primary key for customer (e.g., CUST000001)."
+        tests:
+          - unique
+          - not_null
+      - name: customer_name
+        description: "Trimmed customer full name."
+        tests: [not_null]
+      - name: date_of_birth
+        description: "Customer date of birth."
+        tests: [not_null]
+      - name: city
+        description: "Customer city; NULLs standardized to 'Unknown'."
+        tests: [not_null]
+      - name: segment
+        description: "Canonical customer segment."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Retail', 'Premium', 'Business']
+      - name: registration_date
+        description: "Date the customer registered with Bank360."
+        tests: [not_null]
+
+  - name: stg_branches
+    description: "Cleaned, deduplicated bank branch master records."
+    columns:
+      - name: branch_id
+        description: "Primary key for branch (e.g., BR001)."
+        tests:
+          - unique
+          - not_null
+      - name: branch_name
+        description: "Official branch name."
+        tests: [not_null]
+      - name: city
+        description: "City where branch operates."
+        tests: [not_null]
+      - name: manager_name
+        description: "Current branch manager."
+        tests: [not_null]
+      - name: opening_date
+        description: "Date branch opened."
+        tests: [not_null]
+
+  - name: stg_accounts
+    description: "Cleaned, deduplicated bank account records with canonical account_type and status."
+    columns:
+      - name: account_id
+        description: "Primary key for account (e.g., ACC00000001)."
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Foreign key to stg_customers."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: branch_id
+        description: "Foreign key to stg_branches."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_branches')
+              field: branch_id
+      - name: account_type
+        description: "Canonical account product type."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Savings', 'Current', 'Salary', 'Fixed Deposit']
+      - name: balance
+        description: "Point-in-time account balance in INR."
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+      - name: status
+        description: "Canonical account lifecycle status."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Active', 'Dormant', 'Closed']
+
+  - name: stg_transactions
+    description: "Cleaned, deduplicated account transactions with canonical type and channel."
+    columns:
+      - name: transaction_id
+        description: "Primary key for transaction (e.g., TXN00000001)."
+        tests:
+          - unique
+          - not_null
+      - name: account_id
+        description: "Foreign key to stg_accounts."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_accounts')
+              field: account_id
+      - name: transaction_type
+        description: "Canonical transaction type."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Deposit', 'Withdrawal', 'Transfer']
+      - name: amount
+        description: "Transaction amount in INR."
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+      - name: channel
+        description: "Canonical transaction channel."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ATM', 'Branch', 'Online', 'Mobile']
+
+  - name: stg_loans
+    description: "Cleaned, deduplicated loan portfolio records with canonical loan_type and status."
+    columns:
+      - name: loan_id
+        description: "Primary key for loan (e.g., LN000001)."
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Foreign key to stg_customers."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: branch_id
+        description: "Foreign key to stg_branches."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_branches')
+              field: branch_id
+      - name: loan_type
+        description: "Canonical loan product type."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Home', 'Personal', 'Auto', 'Education', 'Business']
+      - name: status
+        description: "Canonical loan repayment status."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Active', 'Closed', 'Overdue', 'Defaulted']
+      - name: principal
+        description: "Loan principal amount in INR."
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"

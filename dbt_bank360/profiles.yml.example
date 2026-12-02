@@ -1,0 +1,17 @@
+# Copy this file to ~/.dbt/profiles.yml (Windows: %USERPROFILE%\.dbt\profiles.yml)
+# Never commit real Snowflake passwords or private keys to GitHub.
+
+bank360:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "<your_account_identifier>"   # e.g., <org>-<account> or ge80782.ap-southeast-7.aws
+      user: "CDROCKS1117"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "ROLE_BANK360_ENG"
+      database: "BANK360"
+      warehouse: "WH_BANK360_XS"
+      schema: "STAGING"
+      threads: 4
+      client_session_keep_alive: false
