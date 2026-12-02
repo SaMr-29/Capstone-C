@@ -96,32 +96,13 @@ Create the virtual environment:
 ```powershell
 python -m venv .venv
 ```
-
-**Purpose:** Creates an isolated Python environment for the project. This command does not activate it.
-
 Activate the environment:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-**Purpose:** Activates the virtual environment.
-
-The terminal should show `(.venv)` at the beginning of the prompt.
-
-**Note:** You only need to create the virtual environment once. Whenever you open a new terminal, activate it again.
-
-## Step 3: Install Python dependencies
-
-**Where:** PowerShell, inside `bank360_project`, with `.venv` activated.
-
-```powershell
-pip install -r requirements.txt
-```
-
-**Purpose:** Installs the Python packages required by the project.
-
-## Step 4: Check project files and CSV datasets
+## Step 3: Check project files and CSV datasets
 
 **Where:** VS Code Explorer
 
@@ -156,24 +137,20 @@ data/
     └── transactions_batch2.csv
 ```
 
-**Purpose:** These CSV files are the source data loaded into Snowflake.
-
 ---
 
 # PART 2 – SNOWFLAKE INITIAL SETUP
 
-## Step 5: Open Snowflake Snowsight
+## Step 4: Open Snowflake Snowsight
 
 1. Log in to Snowflake Snowsight.
 2. Go to **Projects → Worksheets**.
 3. Create a new SQL worksheet.
 4. Open VS Code and navigate to `bank360_project/snowflake/`.
 
-**Important:** For the initial setup, open each SQL file in VS Code, copy its complete contents, paste them into a Snowsight worksheet and execute the SQL statements.
+**Important:** For the initial setup, open each SQL file in VS Code, copy its complete contents, paste them into a Snowsight worksheet and execute the SQL statements... in separate SQL files.
 
-Do not copy only selected portions of the files.
-
-## Step 6: Create roles, warehouse and database
+## Step 5: Create roles, warehouse and database
 
 **File to open in VS Code:**
 
@@ -329,7 +306,6 @@ Replace:
 
 Save the file and close Notepad.
 
-**Note:** Each teammate must use their own Snowflake account details. Do not share passwords or commit credentials to GitHub.
 
 ## Step 16: Test the SnowSQL connection
 
@@ -350,14 +326,6 @@ snowsql -c bank360 -q "select current_user()"
 Enter your Snowflake password if prompted.
 
 If the connection succeeds and displays your Snowflake username, SnowSQL is configured correctly.
-
-### Important Notes
-
-- SnowSQL must be installed separately on every teammate's computer.
-- Each teammate must configure their own Snowflake connection.
-- SnowSQL is separate from Python and the `.venv` virtual environment.
-- Activating `.venv` does not install or activate SnowSQL.
-- Do not upload your SnowSQL configuration file or passwords to GitHub.
 
 ---
 
@@ -431,36 +399,83 @@ New-Item -ItemType Directory -Force "$HOME\.dbt"
 
 **Purpose:** Creates the dbt configuration directory in your Windows user folder.
 
-## Step 21: Create the dbt profile configuration file
+## Step 21: Create and configure the dbt profile
 
-First, copy the project's example profile:
+dbt requires a profile configuration file to connect to Snowflake. This file contains the connection details, such as the Snowflake account, username, authentication method, role, warehouse, database and schema.
+
+The project includes `profiles.yml.example`, which is a template. We copy it to create our actual configuration file.
+
+**Where:** PowerShell, inside the `bank360_project` directory.
+
+**1. Create the dbt configuration folder**
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.dbt"
+```
+
+**Purpose:** Creates the `.dbt` folder in your Windows user directory to store dbt configuration files.
+
+**2. Copy the example profile**
 
 ```powershell
 Copy-Item .\dbt_bank360\profiles.yml.example "$HOME\.dbt\profiles.yml" -Force
 ```
 
-**Purpose:** Creates your actual dbt profile from the example configuration.
+**Purpose:** Copies the project's example configuration into the location where dbt looks for its profile.
 
-If you need to create the file manually instead:
-
-```powershell
-New-Item -ItemType File -Force "$HOME\.dbt\profiles.yml"
-```
-
-Open it:
+**3. Open the actual profile file**
 
 ```powershell
 notepad "$HOME\.dbt\profiles.yml"
 ```
 
-Use the project's `profiles.yml.example` as the template. Configure the profile name, Snowflake account, user, role, warehouse, database, schema and authentication settings according to that template.
+**Purpose:** Opens the copied configuration file in Notepad so you can edit it.
 
-**Important:**
+**4. Configure the Snowflake connection**
 
-- The profile name must match the profile configured in `dbt_project.yml`.
-- Do not guess the profile name or change the example's target settings without checking the project configuration.
-- Each teammate must configure their own Snowflake credentials.
-- Never commit passwords or other secrets to GitHub.
+Use `dbt_bank360/profiles.yml.example` as the template and check its existing configuration structure.
+
+Replace any placeholders with your own Snowflake connection details:
+
+- Snowflake account identifier.
+- Snowflake username.
+- Authentication method and credentials, as required by the template.
+- Role: `ROLE_ENGINEER`.
+- Warehouse: `WH_BANK360`.
+- Database: `BANK360`.
+- Schema and target settings as specified by the project.
+
+If the template uses environment variables, configure those variables in PowerShell rather than putting passwords directly into the YAML file.
+
+Save the file and close Notepad.
+
+**5. Understand the two profile files**
+
+| File | Purpose |
+|---|---|
+| `dbt_bank360/profiles.yml.example` | Shared template included in the project repository. |
+| `$HOME\.dbt\profiles.yml` | Actual configuration file used by dbt on your computer. |
+
+Each teammate must create and configure their own `profiles.yml` using their own Snowflake credentials. The actual profile should not be committed to GitHub.
+
+**6. Check the profile name**
+
+Open `dbt_bank360/dbt_project.yml` and locate the `profile:` setting.
+
+The profile name specified there must match the top-level profile name in `profiles.yml`.
+
+**7. Test the Snowflake connection**
+
+Run this command in PowerShell:
+
+```powershell
+dbt debug --project-dir .\dbt_bank360
+```
+
+**Purpose:** Checks the dbt project configuration and verifies that dbt can connect to Snowflake using the configured profile.
+
+Proceed to the next step only after the connection test succeeds.
+
 
 ## Step 22: Set Snowflake environment variables
 
@@ -848,55 +863,7 @@ If you are working on a different branch, replace `feature/bank360-pipeline` wit
 Check GitHub to confirm that the latest commit and project files have been pushed successfully.
 
 ---
-
-# FINAL PROJECT CHECKLIST
-
-Use this checklist to confirm that the complete Bank360 project workflow has been executed.
-
-- [ ] GitHub repository cloned.
-- [ ] Python virtual environment created and activated.
-- [ ] Python dependencies installed.
-- [ ] Batch 1 and Batch 2 CSV files checked.
-- [ ] Snowflake roles, warehouse and database created.
-- [ ] Snowflake file formats, stage and RAW tables created.
-- [ ] RAW loading stored procedure created.
-- [ ] Snowflake tasks configured.
-- [ ] SnowSQL installed and configured.
-- [ ] SnowSQL connection tested successfully.
-- [ ] Batch 1 CSV files uploaded and loaded.
-- [ ] RAW data verified.
-- [ ] dbt profile configured.
-- [ ] dbt dependencies installed.
-- [ ] dbt connection tested.
-- [ ] dbt models built successfully.
-- [ ] dbt documentation generated.
-- [ ] Streamlit dashboard created and tested.
-- [ ] Batch 1 baseline row counts saved.
-- [ ] Pre-Batch-2 timestamp saved.
-- [ ] Batch 2 CSV files uploaded and loaded.
-- [ ] Batch 2 loading verified.
-- [ ] dbt models rebuilt after Batch 2.
-- [ ] dbt snapshots verified.
-- [ ] Time Travel and cloning demonstrated.
-- [ ] Snowflake monitoring queries executed.
-- [ ] Dashboard refreshed and verified after Batch 2.
-- [ ] Git changes committed and pushed to GitHub.
-
----
-
-# TECHNOLOGY STACK
-
-| Technology   | Purpose                                            |
-| ------------ | -------------------------------------------------- |
-| Python       | Data ingestion and pipeline execution              |
-| SnowSQL      | Connecting to Snowflake from PowerShell            |
-| Snowflake    | Cloud data warehouse and data storage              |
-| dbt          | Data transformation, snapshots and testing         |
-| Streamlit    | Interactive banking analytics dashboard            |
-| SQL          | Database setup, loading, validation and monitoring |
-| Git & GitHub | Version control and project collaboration          |
-
-**End of Bank360 Project Documentation.**
+# END of excecution
 
 ## 4. Key design choices
 
