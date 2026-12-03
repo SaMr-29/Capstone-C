@@ -13,7 +13,4 @@ bank360:
       database: BANK360
       schema: STAGING
       threads: 4
-    local:                                 # DuckDB: lets you test the models without Snowflake (scripts/local_test_duckdb.py)
-      type: duckdb
-      path: local_bank360.duckdb
-      threads: 4
+   
