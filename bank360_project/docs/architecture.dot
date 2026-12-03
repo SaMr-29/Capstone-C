@@ -1,0 +1,24 @@
+digraph ARCH {
+  graph [rankdir=LR, fontname="Helvetica", labelloc=t, label="Bank360 - data flow", fontsize=18, nodesep=0.5, ranksep=0.7, pad=0.4];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#e2e8f0", color="#475569"];
+  edge  [fontname="Helvetica", fontsize=9, color="#475569"];
+
+  gen   [label="generate_bank360.py\n--batch 1 / --batch 2", fillcolor="#fef3c7"];
+  csv   [label="CSV files\nbatch1/  batch2/", fillcolor="#fef3c7"];
+  stage [label="@STG_BANK360\n(internal stage)"];
+  raw   [label="RAW\nVARCHAR tables\n+ AUDIT_LOG"];
+  stg   [label="STAGING\nstg_* (clean, dedupe)", fillcolor="#dbeafe"];
+  intm  [label="INTERMEDIATE\nint_* (metrics, fraud flags)", fillcolor="#dbeafe"];
+  marts [label="MARTS\ndim_* / fct_*", fillcolor="#dcfce7"];
+  snap  [label="MARTS\nsnap_customers\nsnap_accounts", fillcolor="#dcfce7"];
+  app   [label="Streamlit in Snowflake\n4 dashboard pages", fillcolor="#fce7f3"];
+
+  gen -> csv;
+  csv -> stage  [label="SnowSQL PUT"];
+  stage -> raw  [label="SP_LOAD_RAW\n(COPY INTO)\ntriggered by TSK_LOAD_RAW_DAILY"];
+  raw -> stg    [label="dbt build"];
+  stg -> intm;
+  intm -> marts;
+  stg -> snap;
+  marts -> app  [label="ROLE_ANALYST\nread-only"];
+}

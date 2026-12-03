@@ -1,0 +1,30 @@
+version: 2
+
+snapshots:
+  - name: snap_customers
+    description: "History of customer segment and city changes (SCD type 2). Current row has dbt_valid_to IS NULL."
+    columns:
+      - name: customer_id
+        description: "Business key."
+        data_tests: [not_null]
+      - name: dbt_valid_from
+        description: "Run time when this version was first seen."
+      - name: dbt_valid_to
+        description: "Run time when it was replaced; NULL for the current version."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [customer_id, dbt_valid_from]
+
+  - name: snap_accounts
+    description: "History of account type and status changes (SCD type 2). Current row has dbt_valid_to IS NULL."
+    columns:
+      - name: account_id
+        description: "Business key."
+        data_tests: [not_null]
+      - name: dbt_valid_from
+        description: "Run time when this version was first seen."
+      - name: dbt_valid_to
+        description: "Run time when it was replaced; NULL for the current version."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [account_id, dbt_valid_from]

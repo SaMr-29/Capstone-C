@@ -1,0 +1,225 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "One clean row per customer (latest batch wins). Casing/whitespace standardised, NULL city -> 'Unknown'."
+    columns:
+      - name: customer_id
+        description: "Primary key (CUST000001 format)."
+        data_tests: [unique, not_null]
+      - name: customer_name
+        description: "Customer name in Title Case."
+        data_tests: [not_null]
+      - name: date_of_birth
+        description: "Date of birth."
+        data_tests: [not_null]
+      - name: city
+        description: "City of residence; 'Unknown' when missing in the source."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Bengaluru', 'Mumbai', 'Delhi', 'Chennai', 'Hyderabad', 'Pune', 'Kolkata', 'Ahmedabad', 'Jaipur', 'Kochi', 'Lucknow', 'Unknown']
+      - name: segment
+        description: "Customer segment."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Retail', 'Premium', 'Business']
+      - name: registration_date
+        description: "Date the customer registered with the bank."
+        data_tests: [not_null]
+      - name: batch_no
+        description: "Batch number of the source file this row came from."
+      - name: _file_row_number
+        description: "Row number inside the source file (tie-breaker)."
+      - name: _loaded_at
+        description: "When the row was loaded into RAW."
+
+  - name: stg_accounts
+    description: "One clean row per account (latest batch wins)."
+    columns:
+      - name: account_id
+        description: "Primary key (ACC00000001 format)."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Owner of the account."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: branch_id
+        description: "Branch that holds the account."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_branches')
+              field: branch_id
+      - name: account_type
+        description: "Savings, Current, Salary or Fixed Deposit."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Savings', 'Current', 'Salary', 'Fixed Deposit']
+      - name: balance
+        description: "Point-in-time balance in INR."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: open_date
+        description: "Date the account was opened."
+        data_tests: [not_null]
+      - name: status
+        description: "Active, Dormant or Closed."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Active', 'Dormant', 'Closed']
+      - name: batch_no
+        description: "Batch number of the source file."
+      - name: _file_row_number
+        description: "Row number inside the source file."
+      - name: _loaded_at
+        description: "When the row was loaded into RAW."
+
+  - name: stg_transactions
+    description: "One clean row per transaction (exact duplicates removed)."
+    columns:
+      - name: transaction_id
+        description: "Primary key (TXN00000001 format)."
+        data_tests: [unique, not_null]
+      - name: account_id
+        description: "Account the transaction belongs to."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_accounts')
+              field: account_id
+      - name: transaction_type
+        description: "Deposit, Withdrawal or Transfer."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Deposit', 'Withdrawal', 'Transfer']
+      - name: amount
+        description: "Transaction amount in INR, always > 0."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: false
+      - name: transaction_ts
+        description: "Transaction timestamp (no timezone)."
+        data_tests: [not_null]
+      - name: channel
+        description: "ATM, Branch, Online or Mobile."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['ATM', 'Branch', 'Online', 'Mobile']
+      - name: batch_no
+        description: "Batch number of the source file."
+      - name: _file_row_number
+        description: "Row number inside the source file."
+      - name: _loaded_at
+        description: "When the row was loaded into RAW."
+
+  - name: stg_loans
+    description: "One clean row per loan: the current state from the latest batch."
+    columns:
+      - name: loan_id
+        description: "Primary key (LN000001 format)."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Borrower."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: branch_id
+        description: "Branch that booked the loan."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_branches')
+              field: branch_id
+      - name: loan_type
+        description: "Home, Personal, Auto, Education or Business."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Home', 'Personal', 'Auto', 'Education', 'Business']
+      - name: principal
+        description: "Amount disbursed, INR."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: false
+      - name: tenure_months
+        description: "Loan tenure in months."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 1
+      - name: interest_rate
+        description: "Annual interest rate in percent."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 40
+      - name: amount_repaid
+        description: "Principal repaid so far, INR (not total cash paid)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: days_overdue
+        description: "Days the oldest unpaid instalment is overdue (0 = current)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: status
+        description: "Active, Closed, Overdue or Defaulted."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Active', 'Closed', 'Overdue', 'Defaulted']
+      - name: disbursement_date
+        description: "Date the loan was disbursed."
+        data_tests: [not_null]
+      - name: batch_no
+        description: "Batch number of the source file."
+      - name: _file_row_number
+        description: "Row number inside the source file."
+      - name: _loaded_at
+        description: "When the row was loaded into RAW."
+
+  - name: stg_branches
+    description: "One clean row per branch (latest batch wins)."
+    columns:
+      - name: branch_id
+        description: "Primary key (BR001 format)."
+        data_tests: [unique, not_null]
+      - name: branch_name
+        description: "Branch name."
+        data_tests: [not_null]
+      - name: city
+        description: "Branch city."
+        data_tests: [not_null]
+      - name: manager
+        description: "Branch manager."
+        data_tests: [not_null]
+      - name: opening_date
+        description: "Date the branch opened."
+        data_tests: [not_null]
+      - name: batch_no
+        description: "Batch number of the source file."
+      - name: _file_row_number
+        description: "Row number inside the source file."
+      - name: _loaded_at
+        description: "When the row was loaded into RAW."

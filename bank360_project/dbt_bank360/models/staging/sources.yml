@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Original CSV data loaded as-is by SP_LOAD_RAW. All business columns are VARCHAR."
+    schema: raw
+    tables:
+      - name: customers
+        description: "Customer rows from every loaded file (history; can contain duplicates and changed rows)."
+        columns:
+          - name: customer_id
+          - name: _source_file
+            description: "Stage path of the file the row came from, e.g. batch2/customers_batch2.csv"
+          - name: _loaded_at
+      - name: accounts
+        description: "Account rows from every loaded file."
+      - name: transactions
+        description: "Transaction rows from every loaded file. Columns txn_type / txn_timestamp are renamed from type / timestamp."
+      - name: loans
+        description: "Loan rows from every loaded file (one row per loan per batch in which it changed)."
+      - name: branches
+        description: "Branch rows from every loaded file."

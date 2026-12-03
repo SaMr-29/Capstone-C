@@ -1,0 +1,35 @@
+name: bank360
+version: '1.0.0'
+config-version: 2
+profile: bank360
+
+model-paths: ["models"]
+test-paths: ["tests"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # thresholds used by int_transaction_risk (INR / hours / minutes)
+  very_large_amount: 500000        # flag_very_large: amount >= this
+  spike_multiple: 10               # flag_amount_spike: amount > this x the customer's average amount
+  odd_hour_end: 5                  # flag_odd_hour: hour of day < this (00:00-04:59)
+  burst_txn_count: 5               # flag_burst: at least this many txns on one account ...
+  burst_window_minutes: 10         # ... within this many minutes
+  default_days_overdue: 180        # loan is Defaulted above this many days overdue
+
+models:
+  bank360:
+    staging:
+      +schema: staging
+      +materialized: table
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+snapshots:
+  bank360:
+    +target_schema: marts

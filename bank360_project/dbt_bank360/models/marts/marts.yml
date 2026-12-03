@@ -1,0 +1,258 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Customer dimension with 360 metrics. One row per customer."
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          compare_model: ref('stg_customers')
+    columns:
+      - name: customer_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: customer_name
+        description: "Customer name."
+      - name: date_of_birth
+        description: "Date of birth."
+      - name: city
+        description: "City ('Unknown' if not provided)."
+      - name: segment
+        description: "Retail / Premium / Business."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Retail', 'Premium', 'Business']
+      - name: registration_date
+        description: "Registration date."
+      - name: total_accounts
+        description: "All accounts ever opened."
+      - name: open_accounts
+        description: "Accounts not Closed."
+      - name: total_balance
+        description: "Sum of balances of non-Closed accounts (INR)."
+      - name: average_balance
+        description: "Average balance of non-Closed accounts (INR)."
+      - name: total_transactions
+        description: "Number of transactions."
+      - name: total_transaction_value
+        description: "Total transaction value (INR)."
+      - name: transactions_per_month
+        description: "Average transactions per month."
+      - name: open_loans
+        description: "Loans not Closed."
+      - name: loan_outstanding
+        description: "Outstanding principal on open loans (INR)."
+      - name: products_held
+        description: "Open accounts + open loans."
+      - name: value_score
+        description: "Lifetime-value proxy score, 0..1."
+      - name: value_segment
+        description: "High / Medium / Low."
+        data_tests:
+          - accepted_values:
+              values: ['High', 'Medium', 'Low']
+
+  - name: dim_accounts
+    description: "Account dimension with owner segment and branch details. One row per account."
+    columns:
+      - name: account_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Foreign key to dim_customers."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: branch_id
+        description: "Foreign key to dim_branches."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_branches')
+              field: branch_id
+      - name: account_type
+        description: "Savings / Current / Salary / Fixed Deposit."
+        data_tests:
+          - accepted_values:
+              values: ['Savings', 'Current', 'Salary', 'Fixed Deposit']
+      - name: balance
+        description: "Point-in-time balance (INR)."
+      - name: open_date
+        description: "Date opened."
+      - name: status
+        description: "Active / Dormant / Closed."
+        data_tests:
+          - accepted_values:
+              values: ['Active', 'Dormant', 'Closed']
+      - name: customer_segment
+        description: "Segment of the account owner."
+      - name: branch_name
+        description: "Name of the holding branch."
+      - name: branch_city
+        description: "City of the holding branch."
+
+  - name: dim_branches
+    description: "Branch dimension with branch KPIs. One row per branch."
+    columns:
+      - name: branch_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: branch_name
+        description: "Branch name."
+      - name: city
+        description: "City."
+      - name: manager
+        description: "Current branch manager."
+      - name: opening_date
+        description: "Opening date."
+      - name: total_accounts
+        description: "Accounts held."
+      - name: active_accounts
+        description: "Active accounts."
+      - name: total_deposits
+        description: "Sum of non-Closed account balances (INR)."
+      - name: transaction_count
+        description: "Transaction count."
+      - name: transaction_value
+        description: "Transaction value (INR)."
+      - name: open_loans
+        description: "Open loans."
+      - name: loan_portfolio_size
+        description: "Outstanding principal on open loans (INR)."
+      - name: delinquent_loans
+        description: "Open loans with days overdue > 0."
+      - name: delinquency_rate
+        description: "delinquent_loans / open_loans."
+
+  - name: fct_transactions
+    description: "Transaction fact with fraud flags. One row per transaction."
+    columns:
+      - name: transaction_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: account_id
+        description: "Foreign key to dim_accounts."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_accounts')
+              field: account_id
+      - name: customer_id
+        description: "Foreign key to dim_customers."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: branch_id
+        description: "Branch of the account (denormalised for filtering)."
+        data_tests:
+          - relationships:
+              to: ref('dim_branches')
+              field: branch_id
+      - name: customer_segment
+        description: "Segment of the customer (denormalised for filtering)."
+      - name: transaction_type
+        description: "Deposit / Withdrawal / Transfer."
+        data_tests:
+          - accepted_values:
+              values: ['Deposit', 'Withdrawal', 'Transfer']
+      - name: channel
+        description: "ATM / Branch / Online / Mobile."
+        data_tests:
+          - accepted_values:
+              values: ['ATM', 'Branch', 'Online', 'Mobile']
+      - name: amount
+        description: "Amount (INR)."
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: false
+      - name: transaction_ts
+        description: "Timestamp."
+      - name: transaction_date
+        description: "Date part of the timestamp."
+      - name: transaction_month
+        description: "First day of the transaction month."
+      - name: transaction_hour
+        description: "Hour of day (0-23)."
+      - name: customer_avg_amount
+        description: "Customer's average transaction amount."
+      - name: amount_to_customer_avg
+        description: "amount / customer_avg_amount."
+      - name: flag_amount_spike
+        description: "Amount far above the customer's average."
+      - name: flag_very_large
+        description: "Very large amount."
+      - name: flag_burst
+        description: "Part of a burst of transactions."
+      - name: flag_odd_hour
+        description: "Odd-hour activity."
+      - name: flag_count
+        description: "Number of flags raised."
+      - name: risk_level
+        description: "High / Medium / Low."
+        data_tests:
+          - accepted_values:
+              values: ['High', 'Medium', 'Low']
+
+  - name: fct_loans
+    description: "Loan fact with repayment and delinquency metrics. One row per loan."
+    columns:
+      - name: loan_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Foreign key to dim_customers."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: branch_id
+        description: "Foreign key to dim_branches."
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_branches')
+              field: branch_id
+      - name: customer_segment
+        description: "Segment of the borrower."
+      - name: loan_type
+        description: "Loan product."
+      - name: principal
+        description: "Amount disbursed (INR)."
+      - name: tenure_months
+        description: "Tenure in months."
+      - name: interest_rate
+        description: "Annual rate (%)."
+      - name: amount_repaid
+        description: "Principal repaid (INR)."
+      - name: outstanding_principal
+        description: "Principal still owed (INR)."
+      - name: repayment_ratio
+        description: "amount_repaid / principal."
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 1
+      - name: days_overdue
+        description: "Days overdue."
+      - name: overdue_bucket
+        description: "current / 1-30 / 31-90 / 90+."
+        data_tests:
+          - accepted_values:
+              values: ['current', '1-30', '31-90', '90+']
+      - name: delinquency_flag
+        description: "True when days_overdue > 0."
+      - name: is_defaulted
+        description: "True when Defaulted."
+      - name: status
+        description: "Active / Closed / Overdue / Defaulted."
+        data_tests:
+          - accepted_values:
+              values: ['Active', 'Closed', 'Overdue', 'Defaulted']
+      - name: disbursement_date
+        description: "Disbursement date."

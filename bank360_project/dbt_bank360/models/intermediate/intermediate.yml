@@ -1,0 +1,161 @@
+version: 2
+
+models:
+  - name: int_customer_value
+    description: "Customer 360 metrics and a lifetime-value proxy, one row per customer."
+    columns:
+      - name: customer_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: total_accounts
+        description: "All accounts ever opened, including Closed."
+      - name: open_accounts
+        description: "Accounts that are not Closed."
+      - name: total_balance
+        description: "Sum of balances of non-Closed accounts (INR)."
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: average_balance
+        description: "Average balance across non-Closed accounts (INR)."
+      - name: total_transactions
+        description: "Number of transactions on the customer's accounts."
+      - name: total_transaction_value
+        description: "Sum of transaction amounts (INR)."
+      - name: transactions_per_month
+        description: "Transactions per month over the customer's observation window."
+      - name: open_loans
+        description: "Loans that are not Closed."
+      - name: loan_outstanding
+        description: "Outstanding principal on open loans (INR)."
+      - name: products_held
+        description: "Open accounts plus open loans."
+      - name: value_score
+        description: "0.7 x percentile rank of total_balance + 0.3 x percentile rank of transactions_per_month (0..1)."
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 1
+      - name: value_segment
+        description: "Lifetime-value proxy tier: High (score >= 0.8), Medium (>= 0.4), Low."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['High', 'Medium', 'Low']
+
+  - name: int_transaction_risk
+    description: "Rule-based fraud flags and a risk level for every transaction."
+    columns:
+      - name: transaction_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: account_id
+        description: "Account of the transaction."
+      - name: customer_id
+        description: "Owner of the account."
+      - name: transaction_type
+        description: "Deposit, Withdrawal or Transfer."
+      - name: channel
+        description: "ATM, Branch, Online or Mobile."
+      - name: amount
+        description: "Transaction amount (INR)."
+      - name: transaction_ts
+        description: "Transaction timestamp."
+      - name: customer_avg_amount
+        description: "Average transaction amount of the customer across all history."
+      - name: amount_to_customer_avg
+        description: "amount / customer_avg_amount."
+      - name: flag_amount_spike
+        description: "amount > spike_multiple x customer average."
+      - name: flag_very_large
+        description: "amount >= very_large_amount."
+      - name: flag_burst
+        description: "Part of a window of burst_window_minutes holding >= burst_txn_count transactions on one account."
+      - name: flag_odd_hour
+        description: "Transaction between 00:00 and 04:59."
+      - name: flag_count
+        description: "Number of flags raised (0-4)."
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 4
+      - name: risk_level
+        description: "High = 2+ flags or a burst; Medium = one other flag; Low = none."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['High', 'Medium', 'Low']
+
+  - name: int_loan_performance
+    description: "Repayment ratio, overdue bucket and delinquency flag per loan."
+    columns:
+      - name: loan_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Borrower."
+      - name: branch_id
+        description: "Booking branch."
+      - name: loan_type
+        description: "Loan product."
+      - name: principal
+        description: "Amount disbursed (INR)."
+      - name: tenure_months
+        description: "Tenure in months."
+      - name: interest_rate
+        description: "Annual interest rate (%)."
+      - name: amount_repaid
+        description: "Principal repaid (INR)."
+      - name: outstanding_principal
+        description: "principal - amount_repaid."
+      - name: repayment_ratio
+        description: "amount_repaid / principal, between 0 and 1."
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 1
+      - name: days_overdue
+        description: "Days overdue."
+      - name: overdue_bucket
+        description: "current / 1-30 / 31-90 / 90+."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['current', '1-30', '31-90', '90+']
+      - name: delinquency_flag
+        description: "True when days_overdue > 0."
+      - name: status
+        description: "Loan status."
+      - name: is_defaulted
+        description: "True when status = Defaulted."
+      - name: disbursement_date
+        description: "Disbursement date."
+
+  - name: int_branch_metrics
+    description: "Accounts, deposits, transaction volume and loan portfolio per branch."
+    columns:
+      - name: branch_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: total_accounts
+        description: "All accounts held at the branch."
+      - name: active_accounts
+        description: "Accounts with status Active."
+      - name: total_deposits
+        description: "Sum of balances of non-Closed accounts (INR)."
+      - name: transaction_count
+        description: "Transactions on the branch's accounts."
+      - name: transaction_value
+        description: "Sum of those transaction amounts (INR)."
+      - name: open_loans
+        description: "Loans booked at the branch that are not Closed."
+      - name: loan_portfolio_size
+        description: "Outstanding principal of open loans (INR)."
+      - name: delinquent_loans
+        description: "Open loans with days_overdue > 0."
+      - name: delinquency_rate
+        description: "delinquent_loans / open_loans."
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 1
