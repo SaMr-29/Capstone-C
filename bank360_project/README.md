@@ -47,7 +47,6 @@ bank360_project/
 ├── streamlit/                     streamlit_app.py, environment.yml
 ├── scripts/
 │   ├── run_pipeline.py            PUT → SP_LOAD_RAW → dbt build → failure report
-│   ├── local_test_duckdb.py       run the whole dbt project locally on DuckDB (no Snowflake)
 │   └── generate_data_dictionary.py
 └── docs/                          erd.png/.dot, architecture.png/.dot, data_dictionary.md
 ```
